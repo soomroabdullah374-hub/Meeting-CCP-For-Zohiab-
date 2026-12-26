@@ -7,8 +7,8 @@ const free = (spot: { x: number; y: number }, size: Box, others: Box[]) =>
   others.every((o) => !overlaps({ ...size, ...spot }, o));
 
 test("an empty board starts at the origin", () => {
-  assert.deepEqual(toTheRight([]), { x: 0, y: 0 });
-  assert.deepEqual(above([], 40), { x: 0, y: 0 });
+  assert.deepEqual(toTheRight([]), { x: 80, y: 90 });
+  assert.deepEqual(above([], 40), { x: 80, y: 90 });
 });
 
 test("a new drawing goes to the right of everything", () => {

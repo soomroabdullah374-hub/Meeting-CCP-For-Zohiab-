@@ -3,13 +3,18 @@
 {
 	admin off
 	auto_https disable_redirects
+	# The edge VPS reaches this Caddy through WireGuard and says who the visitor is.
+	servers {
+		trusted_proxies static private_ranges
+	}
 	acme_dns cloudflare {$DNS_API_TOKEN}
 }
 
 import /etc/caddy/panel.caddy
+import /etc/caddy/edge.caddy
 
 https://{$PUBLIC_HOST}:8443 {
-	reverse_proxy web:80
+	reverse_proxy web:{$JITSI_WEB_PORT:8000}
 }
 
 https://{$PUBLIC_HOST}:9443 {

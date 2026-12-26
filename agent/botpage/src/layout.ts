@@ -32,16 +32,19 @@ export function around(boxes: Box[]): Box | null {
   };
 }
 
+/** The first thing lands here: a new viewer sees 0,0 in the corner, under Jitsi's own menu and toolbar. */
+const START = { x: 80, y: 90 };
+
 /** The free area to the right of everything, level with the top of the board. */
 export function toTheRight(existing: Box[]): { x: number; y: number } {
   const all = around(existing);
-  return all ? { x: all.x + all.width + GAP, y: all.y } : { x: 0, y: 0 };
+  return all ? { x: all.x + all.width + GAP, y: all.y } : { ...START };
 }
 
 /** Above everything, where the brainstorm question goes. */
 export function above(existing: Box[], height: number): { x: number; y: number } {
   const all = around(existing);
-  return all ? { x: all.x, y: all.y - height - GAP } : { x: 0, y: 0 };
+  return all ? { x: all.x, y: all.y - height - GAP } : { ...START };
 }
 
 /** The next free cell of the sticky grid. The grid starts where the first sticky is. */

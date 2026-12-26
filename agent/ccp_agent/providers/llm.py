@@ -127,6 +127,8 @@ class ReplayLLM:
                 break
         if rule.get("error") == 429:
             raise RateLimited(provider)
+        if rule.get("note_rules"):
+            rule = {**rule, "text": {**rule["text"], "notes": self._notes(rule["note_rules"], last["content"])}}
         names = {t["function"]["name"] for t in tools or []}
         text = rule["text"] if isinstance(rule.get("text", ""), str) else json.dumps(rule["text"], ensure_ascii=False)
         for piece in re.findall(r"\S+\s*", text):
@@ -137,6 +139,16 @@ class ReplayLLM:
             if c["name"] in names
         ]
         yield Reply(text, calls, estimate_tokens(messages) + estimate_tokens(text))
+
+    @staticmethod
+    def _notes(rules: list[dict], content: str) -> list[dict]:
+        """One note for every transcript line that a rule matches."""
+        return [
+            {**rule["note"], "lines": [line["id"]]}
+            for line in json.loads(content)["data"]["transcript"]
+            for rule in rules
+            if re.search(rule["match"], line["text"])
+        ]
 
 
 SENTENCE_END = re.compile(r"(?<=[۔؟!?])\s*|(?<=[^\d][.])\s+|\n+")

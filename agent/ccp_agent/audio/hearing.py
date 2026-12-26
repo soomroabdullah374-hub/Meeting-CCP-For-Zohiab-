@@ -6,6 +6,8 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from ccp_common.config import Settings
 
 from ..wake.matcher import WakeMatcher
@@ -190,7 +192,7 @@ def silero(sample_rate: int = 16000) -> Callable[[], Callable[[bytes], float]]:
         def confidence(window: bytes) -> float:
             if level_db(window) < -65:
                 return 0.0
-            return float(analyzer.voice_confidence(window))
+            return float(np.max(analyzer.voice_confidence(window)))  # an array of one, or 0
 
         return confidence
 

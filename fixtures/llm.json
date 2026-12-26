@@ -1,5 +1,9 @@
 [
-  {"json": true, "match": "", "text": {"notes": [], "summary": "ٹیم نے لاگ ان فلو پر بات کی۔", "groups": []}},
+  {"json": true, "match": "", "text": {"notes": [], "summary": "ٹیم نے لاگ ان فلو پر بات کی۔", "groups": []}, "note_rules": [
+    {"match": "فیصلہ", "note": {"type": "decision", "text": "پہلے گوگل لاگ ان بنے گا۔"}},
+    {"match": "دے گا", "note": {"type": "task", "text": "لاگ ان پیج بنانا ہے۔", "owner": "علی"}},
+    {"match": "^کیا", "note": {"type": "question", "text": "کیا پاس ورڈ والا لاگ ان بھی چاہیے؟"}}
+  ]},
   {"role": "tool", "match": "needs_yes_from_host", "text": "[curious] یہ کسی اور کی چیز ہے۔ کیا ہوسٹ اجازت دیتے ہیں؟"},
   {"role": "tool", "match": "\"ok\": false", "text": "[serious] یہ ابھی نہیں ہو سکا۔ دوبارہ کوشش کروں؟"},
   {"role": "tool", "match": "\"notes\"", "text": "یہ رہے اب تک کے نوٹس۔ سب سے اہم بات: پہلے گوگل لاگ ان بنے گا۔"},

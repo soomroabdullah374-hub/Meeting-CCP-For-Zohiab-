@@ -1,0 +1,8 @@
+# Stage B: the edge VPS sends app.<domain> and meet.<domain> here, through WireGuard.
+http://:8081 {
+	reverse_proxy web:{$JITSI_WEB_PORT:8000}
+}
+
+http://:9081 {
+	import panel
+}

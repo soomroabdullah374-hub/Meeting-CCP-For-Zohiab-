@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
+import re
 import socket
 from urllib.parse import urlsplit
 
@@ -21,6 +23,11 @@ SHOWCASE_ARGS = [
     "--disable-background-networking",
     "--no-first-run",
 ]
+
+
+def redact(text: str) -> str:
+    """lib-jitsi-meet sends the token in its socket's address, and Chromium prints failed addresses."""
+    return re.sub(r"(token|jwt)=[^&\s'\"]+|eyJ[\w-]+\.[\w.-]+", "[hidden]", text)[:300]
 
 
 class Browsers:
@@ -45,7 +52,7 @@ class Browsers:
         context = await self._bot.new_context(ignore_https_errors=ignore_tls, viewport={"width": 1280, "height": 800})
         page = await context.new_page()
         page.on("pageerror", lambda e: log.error("page error: %s", str(e)[:500]))
-        page.on("console", lambda m: log.info("page: %s", m.text[:300]) if m.type in ("error", "warning") else None)
+        page.on("console", lambda m: log.info("page: %s", redact(m.text)) if m.type in ("error", "warning") else None)
         page.on("crash", lambda _: self.server.on_event("failed", {"reason": "the bot page crashed"}))
         await page.goto(self.server.origin)
         # Never in a URL: the token and the socket secret go in by function call.
@@ -61,6 +68,7 @@ class Browsers:
                 "name": self.name,
             },
         )
+        await asyncio.wait_for(self.server.connected.wait(), 15)
 
     async def showcase(self):
         if self.s.showcase_mode == "same-container":

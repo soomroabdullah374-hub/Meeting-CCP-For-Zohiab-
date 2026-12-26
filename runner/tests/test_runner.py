@@ -2,10 +2,10 @@ from datetime import UTC, datetime, timedelta
 
 import fakeredis
 import pytest
-
-from ccp_common import messages
 from ccp_runner import main, pods
 from ccp_runner.pods import LABEL, ROLE, Pods
+
+from ccp_common import messages
 
 CONFIG = {"abilities": ["speak"], "sites": []}
 WITH_BROWSER = {"abilities": ["speak", "browser"], "sites": [{"host": "example.com", "port": 443}]}

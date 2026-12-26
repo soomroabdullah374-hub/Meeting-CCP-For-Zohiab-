@@ -48,7 +48,11 @@ async def main():
         f"--window-size={SIZE.replace('x', ',')}",
         "--no-sandbox",  # the container is the sandbox: no capabilities, no root, no network
         "--disable-extensions",
+        # Chromium's own calls home. The egress proxy would refuse them; this keeps its log short.
         "--disable-background-networking",
+        "--disable-default-apps",
+        "--disable-client-side-phishing-detection",
+        "--metrics-recording-only",
         "--disable-component-update",
         "--disable-sync",
         "--disable-gpu",

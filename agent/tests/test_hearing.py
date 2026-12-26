@@ -253,3 +253,14 @@ def test_pausing_forgets_what_is_waiting():
     sent = floor.speech_frames
     drive(floor, 101, 2)
     assert floor.speech_frames == sent and floor.idle
+
+
+def test_silero_gives_a_number_for_every_kind_of_sound():
+    from ccp_agent.audio.hearing import silero
+
+    confidence = silero()()
+    r = np.random.default_rng(3)
+    noise = (r.normal(0, 3000, 512)).astype(np.int16).tobytes()
+    for window in (bytes(1024), noise, tone(-20) + tone(-20)[:384]):
+        value = confidence(window)
+        assert isinstance(value, float) and 0 <= value <= 1

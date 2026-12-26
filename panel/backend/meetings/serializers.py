@@ -48,6 +48,7 @@ class MeetingSerializer(serializers.ModelSerializer):
     host_name = serializers.CharField(source="host.display_name", read_only=True)
     agent_name = serializers.CharField(source="agent.name", read_only=True)
     invite_link = serializers.SerializerMethodField()
+    notes_waiting = serializers.SerializerMethodField()
     agent = serializers.PrimaryKeyRelatedField(queryset=AgentProfile.objects.all(), required=False)
     abilities = serializers.ListField(child=serializers.ChoiceField(choices=ABILITIES), required=False)
     starts_at = serializers.DateTimeField(required=False)
@@ -59,12 +60,15 @@ class MeetingSerializer(serializers.ModelSerializer):
             "id", "title", "agenda", "agent", "agent_name", "host_name", "abilities", "voice_mode", "mode",
             "status", "starts_at", "started_at", "ended_at", "max_minutes", "forecast_requests", "summary",
             "agent_status", "agent_seen_at", "agent_error", "agent_muted", "listening_paused",
-            "budget_level", "echo_dropped", "invite_link",
+            "budget_level", "echo_dropped", "invite_link", "notes_waiting",
         ]  # fmt: skip
         read_only_fields = [
             "mode", "status", "started_at", "ended_at", "forecast_requests", "summary", "agent_status",
             "agent_seen_at", "agent_error", "agent_muted", "listening_paused", "budget_level", "echo_dropped",
         ]  # fmt: skip
+
+    def get_notes_waiting(self, obj):
+        return bool(obj.notes_from)
 
     def get_invite_link(self, obj):
         return f"{settings.PANEL_URL}/invite/{obj.invite_code}"

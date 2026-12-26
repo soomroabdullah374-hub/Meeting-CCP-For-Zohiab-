@@ -74,7 +74,10 @@ def check_url(url: str, sites: list[dict]) -> str:
     parts = urlsplit(url if "://" in url else f"https://{url}")
     if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.password:
         raise SiteBlocked("only plain http and https addresses can be opened")
-    port = parts.port or (443 if parts.scheme == "https" else 80)
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError as exc:
+        raise SiteBlocked("the address has a broken port") from exc
     if not any(s["host"] == parts.hostname.lower() and int(s["port"]) == port for s in sites):
         raise SiteBlocked(f"{parts.hostname}:{port} is not on this meeting's allowed list")
     return parts.geturl()
@@ -101,6 +104,7 @@ class Showcase:
         self.frames = 0
         self._last_frame = 0.0
         self._demo: asyncio.Task | None = None
+        self._problem = ""  # why the last page load failed
 
     @property
     def sharing(self) -> bool:
@@ -112,7 +116,10 @@ class Showcase:
         if first:
             await self._start()
         try:
+            self._problem = ""
             await self.page.goto(url, wait_until="domcontentloaded", timeout=20_000)
+            if self._problem:
+                raise RuntimeError(self._problem)
         except Exception:
             if first:
                 await self.stop()
@@ -128,6 +135,8 @@ class Showcase:
         self.page = await self.context.new_page()
         self.context.on("page", lambda page: asyncio.ensure_future(self._popup(page)))
         self.page.on("dialog", lambda d: asyncio.ensure_future(d.dismiss()))
+        self.page.on("response", lambda r: self._loaded(r.request, r.status))
+        self.page.on("requestfailed", lambda r: self._loaded(r, 0))
         self.cdp = await self.context.new_cdp_session(self.page)
         self.cdp.on("Page.screencastFrame", lambda event: asyncio.ensure_future(self._frame(event)))
         await self.cdp.send(
@@ -141,6 +150,15 @@ class Showcase:
             },
         )
         await self.publish(True)
+
+    def _loaded(self, request, status: int) -> None:
+        """Remember when the page itself, not a part of it, did not load."""
+        if self.page is None or not request.is_navigation_request() or request.frame != self.page.main_frame:
+            return
+        if status >= 400:
+            self._problem = f"the page did not load (status {status})"
+        elif status == 0 and "ERR_ABORTED" not in (request.failure or ""):
+            self._problem = "the page is blocked or can't be reached"
 
     async def _popup(self, page) -> None:
         """Keep one tab: a link that opens a new one loads in the shared tab instead."""
@@ -221,7 +239,14 @@ class Showcase:
 
         async def do():
             await self._point_at(element)
+            self._problem = ""
             await element.click(timeout=5000)
+            await asyncio.sleep(0.4)
+            if self._problem:
+                problem = self._problem
+                with contextlib.suppress(Exception):  # don't leave an error page on the screen
+                    await self.page.go_back(wait_until="commit", timeout=5000)
+                raise RuntimeError(problem)
             return {"clicked": target}
 
         if about["submits"] or about["download"] or RISKY.search(f"{about['text']} {target}"):

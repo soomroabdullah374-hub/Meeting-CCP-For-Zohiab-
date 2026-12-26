@@ -54,6 +54,8 @@ set_env JWT_ACCEPTED_ISSUERS "$(read_env JWT_APP_ID)"
 set_env JWT_ACCEPTED_AUDIENCES "$(read_env JWT_APP_ID)"
 set_env JWT_ALLOW_EMPTY 0
 set_env XMPP_MUC_MODULES token_affiliation
+# Tells everyone in the room which signed identity each person has. The agent needs it to know the host.
+set_env XMPP_MODULES presence_identity
 set_env ENABLE_AUTO_OWNER 0
 set_env WHITEBOARD_COLLAB_SERVER_URL_BASE http://whiteboard.meet.jitsi
 
@@ -67,5 +69,11 @@ if [ -n "$(read_env TURN_CREDENTIALS)" ]; then
   set_env TURN_TRANSPORT udp,tcp
 fi
 chmod 600 "$DIR/.env"
-mkdir -p config/{web,prosody/config,prosody/prosody-plugins-custom,jicofo,jvb}
+# Jitsi's containers run as user 1000 and need to write to these folders. Their parent is
+# closed to other users of this computer, because it holds Jitsi's own passwords.
+mkdir -p config && chmod 700 config
+sed -n 's/.*- ${CONFIG}\/\([^:]*\):.*/\1/p' "$DIR/docker-compose.yml" | sort -u | while read -r folder; do
+  mkdir -p "config/$folder"
+  [ "$(id -u)" = 1000 ] || chmod 777 "config/$folder"
+done
 echo "Jitsi is configured for $(read_env JITSI_URL). Start it with: make jitsi"

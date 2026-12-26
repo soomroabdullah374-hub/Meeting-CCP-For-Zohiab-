@@ -55,7 +55,9 @@ class Pods:
             log.info("meeting %s already has an agent", meeting)
             return
         self.remove(meeting)
-        self.redis.hset(self._key(meeting), mapping={"restarts": 0, "since": self.clock(), "notes_only": int(notes_only)})
+        self.redis.hset(
+            self._key(meeting), mapping={"restarts": 0, "since": self.clock(), "notes_only": int(notes_only)}
+        )
         self.redis.expire(self._key(meeting), 12 * 3600)
         self.redis.delete(messages.heartbeat_key(meeting))
         env = {**self.agent_env, "MEETING_ID": meeting, "CCP_CONFIG": json.dumps(config)}

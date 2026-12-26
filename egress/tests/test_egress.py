@@ -1,7 +1,6 @@
 import asyncio
 
 import pytest
-
 from ccp_egress.proxy import Proxy
 from ccp_egress.rules import Blocked, Rules, check_address
 

@@ -1,0 +1,109 @@
+# The panel and its helpers. Jitsi runs from its own files: see jitsi/setup.sh.
+# The runner starts the agent, showcase and egress containers for each meeting.
+name: ccp
+
+x-app: &app
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+x-panel: &panel
+  <<: *app
+  image: ccp-panel:${CCP_VERSION:-latest}
+  env_file: .env
+  volumes: ["panel-data:/data"]
+  mem_limit: 512m
+  cpus: 1
+
+services:
+  redis:
+    <<: *app
+    image: redis:7-alpine
+    user: redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis-data:/data"]
+    networks: [default, agents]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+    mem_limit: 256m
+    cpus: 0.5
+
+  panel:
+    <<: *panel
+    build: { context: ., dockerfile: panel/backend/Dockerfile }
+    depends_on: { redis: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
+
+  consumer:
+    <<: *panel
+    command: ["python", "manage.py", "consume_events"]
+    depends_on: { panel: { condition: service_healthy } }
+
+  frontend:
+    <<: *app
+    image: ccp-frontend:${CCP_VERSION:-latest}
+    build: { context: panel/frontend }
+    mem_limit: 384m
+    cpus: 1
+
+  runner:
+    <<: *app
+    image: ccp-runner:${CCP_VERSION:-latest}
+    build: { context: ., dockerfile: runner/Dockerfile }
+    env_file: .env
+    environment: { AGENT_NETWORK: ccp_agents, CCP_VERSION: "${CCP_VERSION:-latest}" }
+    # The only container that may use Docker.
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    read_only: true
+    depends_on: { redis: { condition: service_healthy } }
+    mem_limit: 128m
+    cpus: 0.5
+
+  caddy:
+    <<: *app
+    image: ccp-caddy:${CADDY_TLS:-local}
+    build: { context: ., dockerfile: caddy/Dockerfile, target: "${CADDY_TLS:-local}" }
+    cap_add: [NET_BIND_SERVICE]
+    environment: { PUBLIC_HOST: "${PUBLIC_HOST}", JITSI_WEB_PORT: "${JITSI_WEB_PORT:-8000}", DNS_API_TOKEN: "${DNS_API_TOKEN:-}" }
+    ports:
+      - "8443:8443"
+      - "9443:9443"
+      # Stage B only. EDGE_BIND is this computer's WireGuard address.
+      - "${EDGE_BIND:-127.0.0.1}:8081:8081"
+      - "${EDGE_BIND:-127.0.0.1}:9081:9081"
+    volumes: ["caddy-data:/data", "caddy-config:/config"]
+    networks:
+      default: {}
+      jitsi: {}
+      # The agent uses the same name for Jitsi as everyone else.
+      agents: { aliases: ["${PUBLIC_HOST}"] }
+    mem_limit: 128m
+    cpus: 0.5
+
+  # Built here, started only by the runner.
+  agent:
+    image: ccp-agent:${CCP_VERSION:-latest}
+    build: { context: ., dockerfile: agent/Dockerfile }
+    profiles: [images]
+  showcase:
+    image: ccp-showcase:${CCP_VERSION:-latest}
+    build: { context: ., dockerfile: showcase/Dockerfile }
+    profiles: [images]
+  egress:
+    image: ccp-egress:${CCP_VERSION:-latest}
+    build: { context: ., dockerfile: egress/Dockerfile }
+    profiles: [images]
+
+networks:
+  agents: { name: ccp_agents }
+  jitsi: { name: ccp-jitsi_meet.jitsi, external: true }
+
+volumes:
+  panel-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
