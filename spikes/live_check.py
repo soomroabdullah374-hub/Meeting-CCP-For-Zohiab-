@@ -74,7 +74,7 @@ async def main(args) -> None:
                 "--no-proxy-server",
                 "--use-fake-ui-for-media-stream",
                 "--use-fake-device-for-media-stream",
-                f"--use-file-for-fake-audio-capture={Path(args.voice).resolve()}%noloop",
+                f"--use-file-for-fake-audio-capture={args.voice}%noloop",
                 "--autoplay-policy=no-user-gesture-required",
             ]
         )
@@ -157,4 +157,6 @@ if __name__ == "__main__":
     parser.add_argument("--address", help="where PUBLIC_HOST is, when DNS does not know it")
     parser.add_argument("--seconds", type=float, default=60, help="how long to stay")
     parser.add_argument("--do", action="append", help="AT:shot:NAME or AT:ACTION:VALUE, for example 30:mute:")
-    asyncio.run(main(parser.parse_args()))
+    args = parser.parse_args()
+    args.voice = Path(args.voice).resolve()
+    asyncio.run(main(args))

@@ -1,0 +1,12 @@
+# The laptop's end of the tunnel. Paste it into the WireGuard app, which makes the private key.
+# The laptop dials out, so the home router needs no changes.
+[Interface]
+Address = 10.13.13.2/24
+PrivateKey =
+
+[Peer]
+# setup.sh on the VPS prints this key
+PublicKey =
+Endpoint = <VPS_PUBLIC_IP>:51820
+AllowedIPs = 10.13.13.1/32
+PersistentKeepalive = 25

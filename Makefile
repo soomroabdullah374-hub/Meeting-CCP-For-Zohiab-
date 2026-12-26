@@ -2,7 +2,7 @@ COMPOSE = docker compose
 JITSI = cd jitsi/docker-jitsi-meet && docker compose -f docker-compose.yml -f whiteboard.yml
 export DOCKER_BUILDKIT = 1
 
-.PHONY: env jitsi build up down logs test test-python test-js lint
+.PHONY: env jitsi build up down logs check-keys test test-python test-js lint
 
 env:            ## Create .env. Optional: make env HOST=lan.example.com LAN_IP=192.168.1.20
 	@./scripts/make-env.sh "$(HOST)" $(LAN_IP)
@@ -23,6 +23,9 @@ down:           ## Stop the panel and Jitsi
 
 logs:
 	$(COMPOSE) logs -f --tail 100
+
+check-keys:     ## Try each API key in .env with one small real request
+	docker run --rm --user "$$(id -u):$$(id -g)" --env-file .env -v "$$PWD:/repo" ccp-agent python /repo/spikes/check_keys.py
 
 test: test-python test-js
 

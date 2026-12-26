@@ -16,8 +16,10 @@ staticfiles/
 clip-cache/
 jitsi/docker-jitsi-meet/
 jitsi/config/
-edge/wg0.conf
 spikes/out/
 *.tsbuildinfo
 next-env.d.ts
 certs/
+
+# edge/
+edge/data/

@@ -1,0 +1,83 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install "ruff>=0.14,<1"
+      - run: make lint
+      - run: bash -n scripts/*.sh jitsi/setup.sh edge/setup.sh
+
+  panel:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: panel/backend/requirements*.txt }
+      - run: pip install -e common -r panel/backend/requirements-dev.txt
+      - run: python -m pytest -q
+        working-directory: panel/backend
+      - run: python -m pytest -q
+        working-directory: panel/backend
+        env: { TEST_DATABASE_URL: "postgres://postgres:test@127.0.0.1:5432/postgres" }
+      - run: python manage.py makemigrations --check --dry-run --settings ccp_panel.test_settings
+        working-directory: panel/backend
+
+  services:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -e common -r runner/requirements.txt "pytest>=9,<10" "pytest-asyncio>=1.5,<2" "fakeredis>=2.42,<3"
+      - run: python -m pytest -q
+        working-directory: common
+      - run: python -m pytest -q
+        working-directory: runner
+      - run: python -m pytest -q
+        working-directory: egress
+
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: agent/pyproject.toml }
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm, cache-dependency-path: agent/botpage/package-lock.json }
+      - run: npm ci
+        working-directory: agent/botpage
+      # The scan fails the build when the bot page contains a moderator call (plan, 6.1).
+      - run: npm run typecheck && npm test && npm run build && npm run scan
+        working-directory: agent/botpage
+      - run: pip install -e common -e "agent[dev]"
+      - run: playwright install --with-deps chromium
+      - run: python -m pytest -q
+        working-directory: agent
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm, cache-dependency-path: panel/frontend/package-lock.json }
+      - run: npm ci && npm run typecheck && npm test && npm run build
+        working-directory: panel/frontend
+        env: { NEXT_TELEMETRY_DISABLED: "1" }
