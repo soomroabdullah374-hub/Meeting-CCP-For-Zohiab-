@@ -1,0 +1,244 @@
+@import "tailwindcss";
+
+/*
+ * Four colours from the brief. Everything else is mixed from them.
+ *   plum #474150   mint #F5FFF4   lavender #9C99B8   amber #FFB800
+ * Amber means one thing: the main action, or that something is live.
+ */
+@theme {
+  --color-plum: #474150;
+  --color-plum-deep: #37323f;
+  --color-plum-soft: #5b5467;
+  --color-mint: #f5fff4;
+  --color-mint-shade: #e6f1e6;
+  --color-lavender: #9c99b8;
+  --color-lavender-pale: #dfdeea;
+  --color-lavender-ink: #69658a;
+  --color-amber: #ffb800;
+  --color-amber-pale: #ffedbf;
+  --color-alarm: #a92f4b;
+  --color-alarm-pale: #fbe3e6;
+  --font-display: "Gabarito Variable", system-ui, sans-serif;
+  --font-body: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-urdu: "Instrument Sans Variable", "Noto Nastaliq Urdu Variable", serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-mint);
+    color: var(--color-plum);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.75rem);
+  }
+  h2 {
+    font-size: 1.375rem;
+  }
+  h3 {
+    font-size: 1.0625rem;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+  button,
+  select,
+  summary,
+  [type="checkbox"],
+  [type="range"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  ::selection {
+    background: var(--color-amber);
+    color: var(--color-plum-deep);
+  }
+}
+
+@layer components {
+  /* What people said. Nastaliq hangs below its line, so Urdu needs more room than Latin. */
+  .said {
+    font-family: var(--font-urdu);
+    line-height: 1.6;
+  }
+  .said:dir(rtl) {
+    line-height: 2.25;
+    font-size: 1.0625em;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 99px;
+    font-weight: 600;
+    background: var(--color-lavender-pale);
+    color: var(--color-plum-deep);
+    transition: background-color 0.15s;
+  }
+  .button:hover:not(:disabled) {
+    background: #cfcde0;
+  }
+  .button:disabled {
+    opacity: 0.5;
+  }
+  .button-main {
+    background: var(--color-amber);
+  }
+  .button-main:hover:not(:disabled) {
+    background: #ffc933;
+  }
+  .button-plain {
+    background: transparent;
+    text-decoration: underline;
+    text-decoration-color: var(--color-lavender);
+    text-underline-offset: 0.25em;
+    padding-inline: 0.5rem;
+  }
+  .button-plain:hover:not(:disabled) {
+    background: transparent;
+    text-decoration-color: currentColor;
+  }
+  .button-alarm {
+    background: var(--color-alarm-pale);
+    color: var(--color-alarm);
+  }
+  .button-alarm:hover:not(:disabled) {
+    background: #f6cdd3;
+  }
+  .button-small {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.875rem;
+    font-size: 0.9375rem;
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1.5px solid var(--color-lavender);
+    border-radius: 0.75rem;
+    background: #fff;
+    color: var(--color-plum-deep);
+  }
+  .field::placeholder {
+    color: var(--color-lavender-ink);
+  }
+  .field:focus-visible {
+    outline-offset: 0;
+    border-color: var(--color-plum);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-alarm);
+  }
+  textarea.field {
+    line-height: 1.6;
+  }
+
+  .switch {
+    appearance: none;
+    flex: none;
+    width: 3rem;
+    height: 1.75rem;
+    border-radius: 99px;
+    background: var(--color-lavender);
+    position: relative;
+    transition: background-color 0.15s;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    inset: 0.25rem auto 0.25rem 0.25rem;
+    width: 1.25rem;
+    border-radius: 99px;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .switch:checked {
+    background: var(--color-plum);
+  }
+  .switch:checked::after {
+    transform: translateX(1.25rem);
+    background: var(--color-amber);
+  }
+  .switch:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: start;
+  }
+  .table th {
+    text-align: start;
+    font-weight: 600;
+    color: var(--color-lavender-ink);
+    padding: 0.5rem 1rem 0.5rem 0;
+  }
+  .table td {
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-top: 1px solid var(--color-lavender-pale);
+    vertical-align: top;
+  }
+  .table .number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The capsules from the poster: people standing close together. */
+  .capsule {
+    border-radius: 999px;
+    box-shadow: 0.35em 0.5em 1.4em rgb(55 50 63 / 0.32);
+  }
+  .capsule-heard {
+    animation: heard 0.9s ease-in-out;
+  }
+  .capsule-waiting {
+    animation: waiting 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes heard {
+  30% {
+    transform: scaleY(1.22);
+  }
+  60% {
+    transform: scaleY(0.94);
+  }
+}
+@keyframes waiting {
+  50% {
+    transform: translateY(-8%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

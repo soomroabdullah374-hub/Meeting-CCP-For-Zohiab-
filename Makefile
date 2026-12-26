@@ -35,7 +35,7 @@ test-python:    ## One suite for each part; they don't depend on each other
 
 test-js:
 	cd agent/botpage && npm run typecheck && npm test && npm run build && npm run scan
-	cd panel/frontend && npm run typecheck && npm run build
+	cd panel/frontend && npm run typecheck && npm test && npm run build
 
 lint:
 	ruff check . && ruff format --check .
