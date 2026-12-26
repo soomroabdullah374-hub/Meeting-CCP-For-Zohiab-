@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/.next
+**/dist
+**/__pycache__
+**/db.sqlite3*
+**/media
+**/.env
+**/venv
+jitsi
+CCP_PLAN.pdf

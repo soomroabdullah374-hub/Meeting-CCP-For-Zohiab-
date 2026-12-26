@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ccp-agent"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = [
+  "ccp-common",
+  "pipecat-ai[silero]==1.19.0",
+  "azure-cognitiveservices-speech>=1.50,<2",
+  "aiohttp>=3.13,<4",
+  "httpx>=0.28,<1",
+  "numpy>=2",
+  "playwright>=1.60,<2",
+  "PyYAML>=6",
+  "rapidfuzz>=3.14",
+  "redis>=8,<9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-asyncio>=1.5", "fakeredis>=2.42"]
+
+[tool.setuptools.packages.find]
+include = ["ccp_agent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
