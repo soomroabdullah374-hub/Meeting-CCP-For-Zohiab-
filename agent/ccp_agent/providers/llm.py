@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
+
 from ccp_common.config import Settings
 
 BASE_URLS = {
@@ -157,5 +158,3 @@ async def sentences(pieces: AsyncIterator, done: Callable[[Reply], None]) -> Asy
                 break
     if buffer.strip():
         yield buffer.strip()
-
-

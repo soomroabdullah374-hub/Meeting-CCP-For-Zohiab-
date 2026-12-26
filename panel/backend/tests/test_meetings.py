@@ -3,19 +3,19 @@ from datetime import timedelta
 
 import pytest
 from asgiref.sync import sync_to_async
-from budgets import store
-from budgets.models import BudgetDay, PanelSetting
-from ccp_common import budget, messages
 from channels.testing import WebsocketCommunicator
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
-from live import handlers
-from live.retention import purge
-from usage.models import UsageRecord
 
 from agents.models import WakeVariant
 from audit.models import AuditEvent
+from budgets import store
+from budgets.models import BudgetDay, PanelSetting
+from ccp_common import budget, messages
+from live import handlers
+from live.retention import purge
 from meetings.models import Meeting, Note, TranscriptLine
+from usage.models import UsageRecord
 
 J = "application/json"
 pytestmark = pytest.mark.django_db
@@ -116,13 +116,24 @@ def test_the_same_event_is_saved_once(running):
 
 def test_late_lines_sort_by_start_time(host, running):
     for uid, start in (("b", 2000), ("a", 1000)):
-        event(running, "transcript.line", {"id": uid, "speaker": "x", "text": uid, "started_at": start, "ended_at": start, "is_late": uid == "a"})
+        event(
+            running,
+            "transcript.line",
+            {"id": uid, "speaker": "x", "text": uid, "started_at": start, "ended_at": start, "is_late": uid == "a"},
+        )
     got = host.get(f"/api/meetings/{running.pk}/transcript").json()
     assert [(x["uid"], x["is_late"]) for x in got] == [("a", True), ("b", False)]
 
 
 def test_the_agent_never_overwrites_a_persons_edit(host, running, redis, on_commit):
-    note = {"id": "n1", "type": "task", "text": "Fix login", "owner": "Ali", "due": "not a date", "source_lines": ["l1"]}
+    note = {
+        "id": "n1",
+        "type": "task",
+        "text": "Fix login",
+        "owner": "Ali",
+        "due": "not a date",
+        "source_lines": ["l1"],
+    }
     event(running, "note.saved", note)
     saved = Note.objects.get()
     assert saved.due_date is None and saved.source_lines == ["l1"]
@@ -143,10 +154,24 @@ def test_the_agent_never_overwrites_a_persons_edit(host, running, redis, on_comm
 
 def test_controls_reach_the_agent(host, running, redis):
     url = f"/api/meetings/{running.pk}/control"
-    for action, value in [("mute", None), ("say", "ٹھیک ہے"), ("set_mode", "whiteboard"), ("set_voice", "live"), ("pause_listening", None), ("stop_browser", None)]:
+    for action, value in [
+        ("mute", None),
+        ("say", "ٹھیک ہے"),
+        ("set_mode", "whiteboard"),
+        ("set_voice", "live"),
+        ("pause_listening", None),
+        ("stop_browser", None),
+    ]:
         assert host.post(url, {"action": action, "value": value}, content_type=J).status_code == 202, action
     types = [m["type"] for m in stream(redis, messages.agent_stream(running.pk))]
-    assert types == ["agent.mute", "agent.say", "agent.set_mode", "agent.set_voice", "agent.pause_listening", "agent.stop_browser"]
+    assert types == [
+        "agent.mute",
+        "agent.say",
+        "agent.set_mode",
+        "agent.set_voice",
+        "agent.pause_listening",
+        "agent.stop_browser",
+    ]
     # Browser is off for this meeting, and these are not real actions.
     for action, value in [("set_mode", "showcase"), ("kick", "p_1"), ("say", ""), ("set_voice", "x")]:
         assert host.post(url, {"action": action, "value": value}, content_type=J).status_code == 400
@@ -214,11 +239,21 @@ def test_files(host, meeting, settings, tmp_path):
 
 
 def test_demo_and_site_checks(admin):
-    good = {"name": "Login", "start_url": "https://example.com", "steps": "- open: https://example.com\n- say: دیکھیں\n- type: Email\n  text: a@b.c\n- wait: 2\n"}
+    good = {
+        "name": "Login",
+        "start_url": "https://example.com",
+        "steps": "- open: https://example.com\n- say: دیکھیں\n- type: Email\n  text: a@b.c\n- wait: 2\n",
+    }
     assert admin.post("/api/admin/demos", good, content_type=J).status_code == 201
     for steps in ("nope", "- jump: 3", "- wait: 900", "- click: a\n  open: b", "- type: x", "{"):
-        assert admin.post("/api/admin/demos", good | {"name": steps[:9], "steps": steps}, content_type=J).status_code == 400, steps
-    assert admin.post("/api/admin/sites", {"host": "Example.com.", "port": 443}, content_type=J).json()["host"] == "example.com"
+        assert (
+            admin.post("/api/admin/demos", good | {"name": steps[:9], "steps": steps}, content_type=J).status_code
+            == 400
+        ), steps
+    assert (
+        admin.post("/api/admin/sites", {"host": "Example.com.", "port": 443}, content_type=J).json()["host"]
+        == "example.com"
+    )
     for host in ("https://a.com", "a.com/x", "*.a.com", ""):
         assert admin.post("/api/admin/sites", {"host": host}, content_type=J).status_code == 400, host
 
@@ -258,7 +293,9 @@ async def test_live_socket(host, other, meeting):
 
     def connect(client, origin=b"https://panel.test"):
         cookie = f"sessionid={client.cookies['sessionid'].value}".encode()
-        return WebsocketCommunicator(application, f"/ws/meetings/{meeting.pk}", headers=[(b"cookie", cookie), (b"origin", origin)])
+        return WebsocketCommunicator(
+            application, f"/ws/meetings/{meeting.pk}", headers=[(b"cookie", cookie), (b"origin", origin)]
+        )
 
     assert (await connect(other).connect())[0] is False
     assert (await connect(host, b"https://evil.test").connect())[0] is False
@@ -268,3 +305,30 @@ async def test_live_socket(host, other, meeting):
     got = await socket.receive_json_from(timeout=3)
     assert got["type"] == "transcript.line" and got["data"]["text"] == "سلام"
     await socket.disconnect()
+
+
+def test_notes_that_waited_for_budget_are_written_later(running, redis, on_commit):
+    """Section 6.8, L3: the notes job is queued and runs when the budget returns."""
+    send = lambda type_, **data: handlers.handle(messages.envelope(type_, running.pk, data))  # noqa: E731
+    for i in range(3):
+        send("transcript.line", id=f"l{i}", speaker="Ali", text=f"line {i}", started_at=1000 + i, ended_at=1001 + i)
+    with on_commit():
+        send("agent.status", state="left", reason="time_limit", notes_from="l1")
+    running.refresh_from_db()
+    assert running.status == "ended" and running.notes_from == "l1"
+
+    starts = lambda: [  # noqa: E731
+        m for _, f in redis.xrange(messages.RUNNER_STREAM) if (m := messages.decode(f))["data"].get("notes_only")
+    ]
+    handlers.tick()
+    handlers.tick()
+    assert len(starts()) == 1 and "token" not in starts()[0]["data"]
+    state = json.loads(redis.get(messages.state_key(running.pk)))
+    assert [line["id"] for line in state["lines"]] == ["l1", "l2"]
+
+    send("agent.status", state="notes_waiting")
+    running.refresh_from_db()
+    assert running.notes_from == "l1" and running.agent_status == "left"
+    send("agent.status", state="notes_done")
+    running.refresh_from_db()
+    assert running.notes_from == ""

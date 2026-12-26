@@ -1,19 +1,19 @@
 from datetime import timedelta
 
 import httpx
-from budgets import store
-from budgets.models import BudgetDay
-from ccp_common.config import ENV_NAMES, SECRET_NAMES, Settings, _cast
 from django.db.models import Sum
 from django.utils import timezone
-from meetings.models import Meeting
-from meetings.serializers import MeetingSerializer
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from accounts.auth import IsAdmin
 from audit.models import AuditEvent, record
+from budgets import store
+from budgets.models import BudgetDay
+from ccp_common.config import ENV_NAMES, SECRET_NAMES, Settings, _cast
+from meetings.models import Meeting
+from meetings.serializers import MeetingSerializer
 
 from .models import EgressLog, UsageRecord
 
@@ -79,9 +79,7 @@ def audit(request):
     events = AuditEvent.objects.all()
     if q := request.query_params.get("q", "").strip():
         events = events.filter(action__icontains=q) | events.filter(actor_name__icontains=q)
-    return Response(
-        list(events.values("id", "actor_name", "action", "target", "details", "created_at")[:300])
-    )
+    return Response(list(events.values("id", "actor_name", "action", "target", "details", "created_at")[:300]))
 
 
 @api_view(["GET"])

@@ -1,10 +1,10 @@
 import fakeredis
 import pytest
-from budgets import store
 from django.core.cache import cache
 from django.test import Client
 
 from accounts.models import Role, User
+from budgets import store
 
 
 @pytest.fixture(autouse=True)

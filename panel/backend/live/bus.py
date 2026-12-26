@@ -1,16 +1,15 @@
 import json
 
 from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+
 from budgets.store import client
 from ccp_common import messages
-from channels.layers import get_channel_layer
 
 
 def send_runner(type_, meeting_id, data=None):
     assert type_ in messages.RUNNER_COMMANDS
-    client().xadd(
-        messages.RUNNER_STREAM, messages.encode(messages.envelope(type_, meeting_id, data)), maxlen=200
-    )
+    client().xadd(messages.RUNNER_STREAM, messages.encode(messages.envelope(type_, meeting_id, data)), maxlen=200)
 
 
 def send_agent(type_, meeting_id, data=None):
@@ -29,7 +28,11 @@ def push(meeting, type_, data):
 
 def save_state(meeting):
     """What a restarted agent needs to carry on (section 10)."""
-    lines = list(meeting.lines.order_by("-started_at")[:60])[::-1]
+    first = meeting.lines.filter(uid=meeting.notes_from).first() if meeting.notes_from else None
+    if first:
+        lines = list(meeting.lines.filter(started_at__gte=first.started_at))
+    else:
+        lines = list(meeting.lines.order_by("-started_at")[:60])[::-1]
     state = {
         "summary": meeting.summary,
         "notes": [

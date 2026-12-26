@@ -1,0 +1,10 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = ["panel/backend/**/migrations"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+ignore = ["B904", "E501", "ASYNC109", "ASYNC110"]
+
+[lint.isort]
+known-first-party = ["ccp_agent", "ccp_common", "accounts", "agents", "audit", "budgets", "live", "meetings", "usage", "ccp_panel"]

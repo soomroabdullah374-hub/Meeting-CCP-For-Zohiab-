@@ -1,11 +1,11 @@
-from budgets import store
 from django.db import transaction
 from django.utils import timezone
-from live import bus
 from rest_framework.exceptions import ValidationError
 
 from agents.models import AllowedSite, DemoScript
 from audit.models import record
+from budgets import store
+from live import bus
 
 from .models import Meeting, Participant, Status
 from .tokens import join_url, sign
@@ -24,9 +24,7 @@ def check_user_limit(user, minutes, exclude=None):
         return
     left = user.monthly_minutes_limit - month_minutes(user, exclude)
     if minutes > left:
-        raise ValidationError(
-            f"This meeting needs {minutes} minutes and you have {max(0, int(left))} left this month."
-        )
+        raise ValidationError(f"This meeting needs {minutes} minutes and you have {max(0, int(left))} left this month.")
 
 
 def agent_config(meeting, s):
@@ -49,9 +47,7 @@ def agent_config(meeting, s):
         },
         "title": meeting.title,
         "agenda": meeting.agenda,
-        "files": [
-            {"name": f.name, "text": f.extracted_text[:FILE_TEXT_FOR_AGENT]} for f in meeting.files.all()
-        ],
+        "files": [{"name": f.name, "text": f.extracted_text[:FILE_TEXT_FOR_AGENT]} for f in meeting.files.all()],
         "abilities": meeting.abilities,
         "voice_mode": voice_mode,
         "room": meeting.room_name,
@@ -81,6 +77,30 @@ def start_agent(meeting, s):
     bus.send_runner("agent.start", meeting.pk, {"config": agent_config(meeting, s), "token": token})
 
 
+def write_late_notes(now):
+    """Notes that waited for budget are written once there is some again (6.8, L3)."""
+    waiting = Meeting.objects.filter(status=Status.ENDED).exclude(notes_from="")
+    if not waiting.exists() or Meeting.objects.running().exists():
+        return
+    # One try every ten minutes, for one meeting.
+    if not store.client().set("ccp:late-notes", "1", nx=True, ex=600):
+        return
+    s = store.load()
+    if min(p["level"] for p in store.overview(s)["providers"]) >= 3:
+        return
+    for meeting in waiting.order_by("ended_at"):
+        if not meeting.lines.exists():  # the transcript was deleted in the meantime
+            _forget_late_notes(meeting)
+            continue
+        bus.save_state(meeting)
+        bus.send_runner("agent.start", meeting.pk, {"config": agent_config(meeting, s), "notes_only": True})
+        return
+
+
+def _forget_late_notes(meeting):
+    Meeting.objects.filter(pk=meeting.pk).update(notes_from="")
+
+
 def host_join(meeting_id, user):
     """The host's Join starts the meeting and the agent. Returns (url, warnings)."""
     s = store.load()
@@ -94,8 +114,7 @@ def host_join(meeting_id, user):
         if meeting.status == Status.SCHEDULED:
             if len(running) >= s.max_live_meetings:
                 raise ValidationError(
-                    f"{len(running)} meeting is already live, and the limit is {s.max_live_meetings}. "
-                    "End it first."
+                    f"{len(running)} meeting is already live, and the limit is {s.max_live_meetings}. End it first."
                 )
             check_user_limit(meeting.host, meeting.max_minutes, exclude=meeting.pk)
             meeting.status = Status.STARTING
@@ -123,8 +142,7 @@ def forecast_warnings(f):
         out.append("This month's listening minutes are used up. The agent will not hear or transcribe.")
     elif f.stt_warn:
         out.append(
-            f"Only {int(f.stt_left)} listening minutes are left this month; "
-            f"this meeting may use {int(f.stt_minutes)}."
+            f"Only {int(f.stt_left)} listening minutes are left this month; this meeting may use {int(f.stt_minutes)}."
         )
     return out
 
@@ -192,5 +210,3 @@ def _update(meeting, **fields):
         setattr(meeting, name, value)
     bus.save_state(meeting)
     bus.push(meeting, "meeting", fields)
-
-

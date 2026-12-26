@@ -95,7 +95,9 @@ class Notebook:
             items = self.listing(kind)
             if items:
                 rows = [
-                    f"• {n['text']}" + (f" — {n['owner']}" if n.get("owner") else "") + (f" ({n['due']})" if n.get("due") else "")
+                    f"• {n['text']}"
+                    + (f" — {n['owner']}" if n.get("owner") else "")
+                    + (f" ({n['due']})" if n.get("due") else "")
                     for n in items
                 ]
                 parts.append("\n".join([title, *rows]))
@@ -104,9 +106,19 @@ class Notebook:
     def messages(self, lines: list[Line], summary: str, max_tokens: int, stickies=()) -> tuple[list[dict], list[Line]]:
         """The prompt, and the lines that fitted into it. The rest wait for the next run."""
         system = SYSTEM.replace("{today}", date.today().isoformat())
-        existing = [{k: n.get(k) for k in ("id", "type", "text", "owner", "due", "edited") if n.get(k)} for n in self.notes.values()][-40:]
+        existing = [
+            {k: n.get(k) for k in ("id", "type", "text", "owner", "due", "edited") if n.get(k)}
+            for n in self.notes.values()
+        ][-40:]
         used, rows = [], []
-        room = max_tokens - estimate_tokens(system) - estimate_tokens(existing) - estimate_tokens(summary) - estimate_tokens(list(stickies)) - 150
+        room = (
+            max_tokens
+            - estimate_tokens(system)
+            - estimate_tokens(existing)
+            - estimate_tokens(summary)
+            - estimate_tokens(list(stickies))
+            - 150
+        )
         for line in lines:
             row = {"id": line.id, "speaker": line.speaker, "text": line.text}
             cost = estimate_tokens(row)

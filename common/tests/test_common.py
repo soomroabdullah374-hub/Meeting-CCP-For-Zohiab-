@@ -2,6 +2,7 @@ import math
 from datetime import UTC, datetime
 
 import pytest
+
 from ccp_common import budget, expression, messages, voices
 from ccp_common.budget import L0, L1, L2, L3, Used
 from ccp_common.config import Settings
@@ -57,7 +58,9 @@ def test_the_budget_day_follows_googles_reset():
     assert budget.day(S, datetime(2026, 12, 26, 8, 0, tzinfo=UTC)) == "2026-12-26"
 
 
-@pytest.mark.parametrize("text", ["[excited] بس اتنا؟ (laughs) main nahi bhoolta.", "(curious)Waise, [short pause] kahan?", "[EXCITED]"])
+@pytest.mark.parametrize(
+    "text", ["[excited] بس اتنا؟ (laughs) main nahi bhoolta.", "(curious)Waise, [short pause] kahan?", "[EXCITED]"]
+)
 def test_no_tag_ever_reaches_azure(text):
     ssml = expression.for_azure(text, "ur-PK-UzmaNeural")
     for tag in ("excited", "laughs", "curious", "pause", "[", "]", "("):

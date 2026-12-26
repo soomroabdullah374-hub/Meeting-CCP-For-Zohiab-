@@ -13,9 +13,7 @@ ALLOWED = frozenset(
         "get_state",
     }
 )
-BOARD_OPS = frozenset(
-    {"diagram", "sticky", "heading", "group", "edit", "remove", "tidy", "list", "export"}
-)
+BOARD_OPS = frozenset({"diagram", "sticky", "heading", "group", "edit", "remove", "tidy", "list", "export"})
 
 
 class NotAllowed(PermissionError):

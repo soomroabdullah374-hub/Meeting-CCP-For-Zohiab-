@@ -104,8 +104,7 @@ class UserAdmin(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         me = self.request.user
         if serializer.instance.pk == me.pk and (
-            serializer.validated_data.get("role", me.role) != Role.ADMIN
-            or serializer.validated_data.get("is_blocked")
+            serializer.validated_data.get("role", me.role) != Role.ADMIN or serializer.validated_data.get("is_blocked")
         ):
             raise ValidationError("You can't block yourself or remove your own admin role.")
         user = serializer.save()

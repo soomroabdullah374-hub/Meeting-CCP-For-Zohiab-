@@ -1,0 +1,25 @@
+{
+  "name": "ccp-botpage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "scan": "node scripts/scan.mjs",
+    "test": "node --test --experimental-strip-types test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@excalidraw/mermaid-to-excalidraw": "3.6.0",
+    "@jitsi/excalidraw": "https://github.com/jitsi/excalidraw/releases/download/0.18.7/jitsi-excalidraw-v0.18.7.tgz",
+    "lib-jitsi-meet": "https://github.com/jitsi/lib-jitsi-meet/releases/download/v2255.0.0+fb7890da/lib-jitsi-meet.tgz",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "esbuild": "0.28.2",
+    "typescript": "^5.9"
+  }
+}

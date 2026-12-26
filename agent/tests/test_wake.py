@@ -14,7 +14,10 @@ def test_urdu_and_arabic_letters_are_one():
     assert normalise("ه") == normalise("ہ") and normalise("آپ") == normalise("ا\u0653پ")
 
 
-@pytest.mark.parametrize("text", ["CCP, login flow bana do", "سی سی پی بورڈ کھولو", "اچھا سی سی پی، بتاؤ", "c.c.p. sun", "سيسيپي سنو", "arre CCP"])
+@pytest.mark.parametrize(
+    "text",
+    ["CCP, login flow bana do", "سی سی پی بورڈ کھولو", "اچھا سی سی پی، بتاؤ", "c.c.p. sun", "سيسيپي سنو", "arre CCP"],
+)
 def test_hears_the_name(text):
     assert ccp.find(text)
 
@@ -38,7 +41,19 @@ def test_near_misses_are_suggested_not_matched():
     assert WakeMatcher("CCP", ["CCB"]).find("CCB bana do")  # after approval
 
 
-@pytest.mark.parametrize("text,stop", [("CCP stop", True), ("سی سی پی رکو", True), ("سی سی پی رک جاؤ بس", True), ("CCP, ruko!", True), ("CCP stop button bana do", True), ("stop", False), ("CCP bus stop dikhao", False), ("رکو ذرا", False)])
+@pytest.mark.parametrize(
+    "text,stop",
+    [
+        ("CCP stop", True),
+        ("سی سی پی رکو", True),
+        ("سی سی پی رک جاؤ بس", True),
+        ("CCP, ruko!", True),
+        ("CCP stop button bana do", True),
+        ("stop", False),
+        ("CCP bus stop dikhao", False),
+        ("رکو ذرا", False),
+    ],
+)
 def test_stop_phrase(text, stop):
     assert ccp.is_stop(text) is stop
 

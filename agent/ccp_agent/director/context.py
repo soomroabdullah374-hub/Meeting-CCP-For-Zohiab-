@@ -11,7 +11,10 @@ from ccp_common import expression
 from ..providers.llm import estimate_tokens
 
 TALK_WINDOW_S = 120
-DEFAULT_CHARACTER = "You are {agent_name}, an AI teammate in a live voice meeting. Speak short, natural Pakistani Urdu in Urdu script. You are allowed to use: {enabled_abilities}."  # noqa: E501
+DEFAULT_CHARACTER = (
+    "You are {agent_name}, an AI teammate in a live voice meeting. Speak short, natural Pakistani Urdu "
+    "in Urdu script. You are allowed to use: {enabled_abilities}."
+)
 RULES = """
 How this works:
 - Your words are spoken aloud. Write only what should be said, in Urdu script.
@@ -57,7 +60,9 @@ def character(profile: dict, abilities) -> str:
     text = text.replace("{agent_name}", profile.get("name", "CCP"))
     text = text.replace("{enabled_abilities}", ", ".join(sorted(abilities)) or "none")
     talk, humour = profile.get("talkativeness", 40), profile.get("humour", 40)
-    text += "\n\n" + ("Keep to one sentence." if talk < 34 else "You may use up to three sentences." if talk > 66 else "")
+    text += "\n\n" + (
+        "Keep to one sentence." if talk < 34 else "You may use up to three sentences." if talk > 66 else ""
+    )
     text += " Avoid jokes." if humour < 34 else " Be playful when the mood allows." if humour > 66 else ""
     return text.rstrip()
 

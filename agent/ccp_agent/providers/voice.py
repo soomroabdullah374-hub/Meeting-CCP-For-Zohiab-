@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 import httpx
+
 from ccp_common import expression, voices
 from ccp_common.config import Settings
 
@@ -18,12 +19,25 @@ log = logging.getLogger(__name__)
 
 # Cached once per voice, then free to replay. Never the same one twice in a row.
 CLIPS = {
-    "hello": ["السلام علیکم! میں {name} ہوں، آپ کی AI ساتھی۔ میں اس میٹنگ کے نوٹس لے رہی ہوں۔"],
+    "hello": [
+        "السلام علیکم! میں {name} ہوں، ایک AI ساتھی۔ اس میٹنگ کے نوٹس میرے ذمے ہیں۔",
+        "سب کو سلام! میرا نام {name} ہے اور میں AI ہوں۔ آپ بات کریں، نوٹس کی فکر نہ کریں، وہ بن رہے ہیں۔",
+        "السلام علیکم! {name} حاضر ہے۔ میں AI ہوں اور اس میٹنگ کے نوٹس بن رہے ہیں۔",
+    ],
     "filler": ["ہمم، اچھا…", "ایک سیکنڈ…", "ہمم، دیکھتے ہیں…", "اچھا…"],
-    "budget_empty": ["آج کا میرا بجٹ ختم ہو گیا ہے۔ میں خاموشی سے نوٹس لیتی رہوں گی۔"],
-    "goodbye": ["ٹھیک ہے، اللہ حافظ! نوٹس آپ کو پینل میں مل جائیں گے۔"],
-    "error": ["معاف کیجیے، ابھی مجھ سے جواب نہیں بن پایا۔ دوبارہ کہیں؟"],
+    "yes": ["جی؟", "جی، کہیے؟", "جی، بتائیے؟"],
     "ok": ["ٹھیک ہے۔", "جی، ہو گیا۔", "لیجیے۔"],
+    "error": [
+        "معاف کیجیے، ابھی جواب نہیں بن پایا۔ دوبارہ کہیں؟",
+        "کچھ گڑبڑ ہو گئی۔ ایک بار پھر کہیے؟",
+        "سوری، یہ ابھی نہیں ہو سکا۔ دوبارہ کوشش کریں؟",
+    ],
+    "budget_empty": ["آج کا میرا بجٹ ختم ہو گیا ہے۔ اب خاموشی سے صرف گفتگو لکھی جائے گی۔"],
+    "goodbye": [
+        "ٹھیک ہے، اللہ حافظ! نوٹس آپ کو پینل میں مل جائیں گے۔",
+        "شکریہ سب کا، اللہ حافظ! نوٹس پینل میں ہوں گے۔",
+        "اللہ حافظ! سب کچھ پینل میں محفوظ ہے۔",
+    ],
 }
 
 
@@ -51,6 +65,8 @@ class Voice:
         self.elevenlabs_used = 0
         self._capped = False
         self._last_clip: dict[str, int] = {}
+        # Which sentences are clips, so that they always play from the cache.
+        self.clip_kinds = {text: kind for kind in CLIPS for text in self.clip_texts(kind)}
 
     @property
     def provider(self) -> str:
@@ -70,6 +86,9 @@ class Voice:
 
     async def speak(self, text: str) -> AsyncIterator[bytes]:
         """One sentence. The provider is chosen here, so a switch only happens between sentences."""
+        if text in self.clip_kinds:
+            yield await self._load(text)
+            return
         chars = len(expression.for_elevenlabs(text))
         if self.provider == "elevenlabs" and self.elevenlabs_used + chars > self.s.elevenlabs_max_chars_per_meeting:
             self._fall_back("the per-meeting ElevenLabs cap")
@@ -107,14 +126,14 @@ class Voice:
     def clip_texts(self, kind: str) -> list[str]:
         return [t.format(name=self.agent_name) for t in CLIPS[kind]]
 
-    async def clip(self, kind: str) -> tuple[str, bytes]:
+    def pick(self, kind: str) -> str:
         texts = self.clip_texts(kind)
         choices = [i for i in range(len(texts)) if len(texts) == 1 or i != self._last_clip.get(kind)]
         # Prefer one that is already on disk: a filler must not wait for the network.
         ready = [i for i in choices if self._path(texts[i]).exists()]
         pick = random.choice(ready or choices)
         self._last_clip[kind] = pick
-        return texts[pick], await self._load(texts[pick])
+        return texts[pick]
 
     async def _load(self, text: str) -> bytes:
         path = self._path(text)
@@ -130,7 +149,7 @@ class Voice:
 
     async def warm_up(self) -> None:
         """Make the clips before they are needed. A failure here never stops the meeting."""
-        for kind in ("hello", "filler", "ok", "error", "budget_empty", "goodbye"):
+        for kind in ("hello", "filler", "yes", "ok", "error", "budget_empty", "goodbye"):
             for text in self.clip_texts(kind):
                 try:
                     await self._load(text)

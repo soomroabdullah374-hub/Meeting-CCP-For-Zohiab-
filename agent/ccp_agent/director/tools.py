@@ -6,7 +6,7 @@ import json
 from collections.abc import Awaitable, Callable
 
 
-def _tool(ability, name, description, required=(), **properties):
+def _tool(ability, name, description, required=(), /, **properties):
     return ability, {
         "type": "function",
         "function": {

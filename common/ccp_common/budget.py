@@ -87,9 +87,7 @@ def forecast_requests(s: Settings, max_minutes: float, *, talk: bool = True) -> 
     return talk_requests + math.ceil(max_minutes / s.notes_interval_min) + 3
 
 
-def forecast(
-    s: Settings, max_minutes: float, used: Used, stt_used_minutes: float, *, talk: bool = True
-) -> Forecast:
+def forecast(s: Settings, max_minutes: float, used: Used, stt_used_minutes: float, *, talk: bool = True) -> Forecast:
     limit = limits(s, s.llm_provider)
     requests = forecast_requests(s, max_minutes, talk=talk)
     # "Covered at L1" means the day never drops into L2, which starts at 20 % left.

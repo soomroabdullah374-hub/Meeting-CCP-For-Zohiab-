@@ -4,11 +4,12 @@ import time
 from datetime import UTC, datetime
 
 import redis
-from ccp_common import budget
-from ccp_common.config import ENV_NAMES, SECRET_NAMES, Settings
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings as django_settings
 from django.db.models import Sum
+
+from ccp_common import budget
+from ccp_common.config import ENV_NAMES, SECRET_NAMES, Settings
 
 from .models import BudgetDay, PanelSetting
 
@@ -71,9 +72,7 @@ def month_total(kind):
 
 
 def forecast(s, max_minutes, talk=True):
-    return budget.forecast(
-        s, max_minutes, used(s, s.llm_provider)[0], month_total("stt_seconds") / 60, talk=talk
-    )
+    return budget.forecast(s, max_minutes, used(s, s.llm_provider)[0], month_total("stt_seconds") / 60, talk=talk)
 
 
 def overview(s):

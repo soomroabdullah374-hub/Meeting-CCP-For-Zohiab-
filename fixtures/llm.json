@@ -1,0 +1,11 @@
+[
+  {"json": true, "match": "", "text": {"notes": [], "summary": "ٹیم نے لاگ ان فلو پر بات کی۔", "groups": []}},
+  {"role": "tool", "match": "needs_yes_from_host", "text": "[curious] یہ کسی اور کی چیز ہے۔ کیا ہوسٹ اجازت دیتے ہیں؟"},
+  {"role": "tool", "match": "\"ok\": false", "text": "[serious] یہ ابھی نہیں ہو سکا۔ دوبارہ کوشش کروں؟"},
+  {"role": "tool", "match": "\"notes\"", "text": "یہ رہے اب تک کے نوٹس۔ سب سے اہم بات: پہلے گوگل لاگ ان بنے گا۔"},
+  {"role": "tool", "match": "", "text": "[excited] لیجیے، بورڈ دیکھیے! [curious] ویسے، پاس ورڈ بھولنے والا راستہ کہاں ہے؟"},
+  {"match": "request\": \"[^\"]*(فلو|flow|diagram|ڈایاگرام)", "text": "", "tools": [{"name": "draw_diagram", "arguments": {"title": "لاگ ان فلو", "mermaid": "flowchart LR\n  A[Login page] --> B{Google account?}\n  B -->|Yes| C[Check invite]\n  B -->|No| D[Show help]\n  C --> E[Dashboard]"}}]},
+  {"match": "request\": \"[^\"]*(نوٹس|notes)", "text": "", "tools": [{"name": "get_notes", "arguments": {}}]},
+  {"match": "request\": \"[^\"]*(برین|brainstorm)", "text": "", "tools": [{"name": "start_brainstorm", "arguments": {"question": "لاگ ان کو آسان کیسے بنائیں؟"}}]},
+  {"match": "", "text": "[happy] جی بالکل! اس پر آپ کی کیا رائے ہے؟"}
+]

@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections import deque
 
 import numpy as np
-from ccp_common import expression
 from rapidfuzz import fuzz
+
+from ccp_common import expression
 
 from ..wake.normalise import normalise
 

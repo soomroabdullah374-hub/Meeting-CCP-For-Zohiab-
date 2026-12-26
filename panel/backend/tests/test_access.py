@@ -39,8 +39,14 @@ def test_sign_up_is_invite_only():
 
 def test_an_invite_works_once_and_for_one_email():
     _, token = Invite.issue("new@example.com")
-    assert Client().post("/api/auth/dev-email", {"email": "x@example.com", "invite": token}, content_type=J).status_code == 403
-    assert Client().post("/api/auth/dev-email", {"email": "new@example.com", "invite": token}, content_type=J).status_code == 200
+    assert (
+        Client().post("/api/auth/dev-email", {"email": "x@example.com", "invite": token}, content_type=J).status_code
+        == 403
+    )
+    assert (
+        Client().post("/api/auth/dev-email", {"email": "new@example.com", "invite": token}, content_type=J).status_code
+        == 200
+    )
     assert Invite.usable("new@example.com", token) is None
 
 
@@ -101,7 +107,20 @@ def test_a_user_cannot_open_another_users_meeting(host, other, meeting):
     assert len(host.get("/api/meetings").json()) == 1
 
 
-ADMIN_URLS = ["agents", "users", "invites", "demos", "sites", "wake-variants", "usage", "budget", "audit", "egress", "settings", "dashboard"]
+ADMIN_URLS = [
+    "agents",
+    "users",
+    "invites",
+    "demos",
+    "sites",
+    "wake-variants",
+    "usage",
+    "budget",
+    "audit",
+    "egress",
+    "settings",
+    "dashboard",
+]
 
 
 @pytest.mark.parametrize("name", ADMIN_URLS)
@@ -128,9 +147,14 @@ def test_only_the_host_is_a_moderator(host, meeting, admin):
     assert owner["room"] == meeting.room_name
     assert "Sprint" not in url and meeting.room_name == meeting.room_name.lower()
 
-    guest = Client().post(f"/api/invite/{meeting.invite_code}/join", {"name": "Bilal", "accept_ai": True}, content_type=J)
+    guest = Client().post(
+        f"/api/invite/{meeting.invite_code}/join", {"name": "Bilal", "accept_ai": True}, content_type=J
+    )
     assert claims(guest.json()["url"])["context"]["user"]["affiliation"] == "member"
-    assert claims(admin.post(f"/api/meetings/{meeting.pk}/join").json()["url"])["context"]["user"]["affiliation"] == "member"
+    assert (
+        claims(admin.post(f"/api/meetings/{meeting.pk}/join").json()["url"])["context"]["user"]["affiliation"]
+        == "member"
+    )
 
 
 def test_a_token_never_lasts_over_six_hours(meeting):

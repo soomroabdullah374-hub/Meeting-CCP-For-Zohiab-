@@ -145,5 +145,3 @@ class Segmenter:
 
     def flush(self) -> None:
         self._close()
-
-

@@ -42,9 +42,7 @@ def sign_in(request, email, name="", invite_token=""):
         else:
             invite = Invite.usable(email, invite_token)
             if invite is None:
-                raise PermissionDenied(
-                    "This email has no account. Ask an admin for an invite, then open its link."
-                )
+                raise PermissionDenied("This email has no account. Ask an admin for an invite, then open its link.")
             user = User.objects.create_user(email, name, invite.role)
             invite.used_at = timezone.now()
             invite.save(update_fields=["used_at"])

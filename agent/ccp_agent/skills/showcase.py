@@ -132,7 +132,13 @@ class Showcase:
         self.cdp.on("Page.screencastFrame", lambda event: asyncio.ensure_future(self._frame(event)))
         await self.cdp.send(
             "Page.startScreencast",
-            {"format": "jpeg", "quality": 70, "maxWidth": self.max_width, "maxHeight": self.max_width, "everyNthFrame": 1},
+            {
+                "format": "jpeg",
+                "quality": 70,
+                "maxWidth": self.max_width,
+                "maxHeight": self.max_width,
+                "everyNthFrame": 1,
+            },
         )
         await self.publish(True)
 
@@ -237,7 +243,9 @@ class Showcase:
     async def run_demo(self, name: str, ask: Callable[[NeedsYes], Awaitable[bool]]) -> dict:
         demo = self.demos.get(name.strip().lower())
         if demo is None:
-            raise LookupError(f"no demo is called {name!r}. There are: {', '.join(d['name'] for d in self.demos.values()) or 'none'}")
+            raise LookupError(
+                f"no demo is called {name!r}. There are: {', '.join(d['name'] for d in self.demos.values()) or 'none'}"
+            )
         steps = yaml.safe_load(demo["steps"])
         await self.open(demo["start_url"])
         self.stop_demo()
@@ -259,11 +267,11 @@ class Showcase:
                     await self.type(step["type"], step["text"])
             except NeedsYes as question:
                 if not await ask(question):
-                    await self.say("ٹھیک ہے، یہ قدم چھوڑ دیتی ہوں۔")
+                    await self.say("ٹھیک ہے، یہ قدم چھوڑ دیتے ہیں۔")
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                await self.say("یہ قدم نہیں چلا، ڈیمو یہیں روکتی ہوں۔")
+                await self.say("یہ قدم نہیں چلا، ڈیمو یہیں روکتے ہیں۔")
                 raise RuntimeError(f"demo step {step} failed: {exc}") from exc
 
     def stop_demo(self) -> None:

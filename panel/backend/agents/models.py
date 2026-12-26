@@ -22,9 +22,7 @@ the abilities the host has switched on: {enabled_abilities}."""
 
 
 def percent(default):
-    return models.PositiveSmallIntegerField(
-        default=default, validators=[MinValueValidator(0), MaxValueValidator(100)]
-    )
+    return models.PositiveSmallIntegerField(default=default, validators=[MinValueValidator(0), MaxValueValidator(100)])
 
 
 class AgentProfile(models.Model):
@@ -44,9 +42,7 @@ class AgentProfile(models.Model):
 
     class Meta:
         ordering = ["-is_default", "name"]
-        constraints = [
-            models.UniqueConstraint(fields=["is_default"], condition=Q(is_default=True), name="one_default")
-        ]
+        constraints = [models.UniqueConstraint(fields=["is_default"], condition=Q(is_default=True), name="one_default")]
 
     @property
     def effective_affiliation(self):

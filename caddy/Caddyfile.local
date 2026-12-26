@@ -1,0 +1,19 @@
+# HTTPS with Caddy's own certificate authority. Browsers warn once.
+# For a certificate that every phone trusts, use Caddyfile.dns.
+{
+	admin off
+	auto_https disable_redirects
+	local_certs
+	# Browsers send no server name for a bare IP address.
+	default_sni {$PUBLIC_HOST}
+}
+
+import /etc/caddy/panel.caddy
+
+https://{$PUBLIC_HOST}:8443 {
+	reverse_proxy web:80
+}
+
+https://{$PUBLIC_HOST}:9443 {
+	import panel
+}

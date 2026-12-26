@@ -16,13 +16,15 @@ class Brainstorm:
     ideas: list[dict] = field(default_factory=list)  # {"id", "text", "author"}
     nudges: int = 0
     last_heard: float = 0.0
+    suggested_groups: list[dict] = field(default_factory=list)  # made by the background lane at L0
 
     @property
     def active(self) -> bool:
         return self.step != "done"
 
     def start(self, question: str, now: float) -> None:
-        self.question, self.step, self.ideas, self.nudges, self.last_heard = question, "collect", [], 0, now
+        self.question, self.step, self.ideas, self.nudges = question, "collect", [], 0
+        self.last_heard, self.suggested_groups = now, []
 
     def heard(self, now: float) -> None:
         self.last_heard = now
@@ -49,4 +51,12 @@ class Brainstorm:
             "pick": "Ask the host which ideas win.",
             "tasks": "Save each winner with add_note as a task, and ask who owns each one.",
         }
-        return {"question": self.question, "step": self.step, "what_to_do": guide.get(self.step, ""), "ideas": self.ideas[-40:]}
+        state = {
+            "question": self.question,
+            "step": self.step,
+            "what_to_do": guide.get(self.step, ""),
+            "ideas": self.ideas[-40:],
+        }
+        if self.step == "group" and self.suggested_groups:
+            state["suggested_groups"] = self.suggested_groups
+        return state

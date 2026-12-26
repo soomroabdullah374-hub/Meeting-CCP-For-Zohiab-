@@ -59,6 +59,8 @@ class Meeting(models.Model):
     listening_paused = models.BooleanField(default=False)
     budget_level = models.PositiveSmallIntegerField(default=0)
     echo_dropped = models.PositiveIntegerField(default=0)
+    # The first line the final notes did not cover, when the AI budget ran out (6.8, L3).
+    notes_from = models.CharField(max_length=40, blank=True)
 
     objects = MeetingQuerySet.as_manager()
 

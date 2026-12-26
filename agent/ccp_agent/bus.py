@@ -8,8 +8,9 @@ import json
 import logging
 from collections.abc import AsyncIterator
 
-from ccp_common import messages
 from redis.exceptions import ConnectionError as RedisConnectionError
+
+from ccp_common import messages
 
 log = logging.getLogger(__name__)
 

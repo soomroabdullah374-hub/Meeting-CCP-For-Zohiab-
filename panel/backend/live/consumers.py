@@ -1,8 +1,8 @@
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
-from meetings.models import Meeting
 
 from audit.models import record
+from meetings.models import Meeting
 
 
 class MeetingConsumer(AsyncJsonWebsocketConsumer):

@@ -15,7 +15,24 @@ PHRASES = {
     "stop_showcase": ["stop sharing", "browser band karo", "شیئرنگ بند کرو", "براؤزر بند کرو"],
     "goodbye": ["goodbye", "allah hafiz", "khuda hafiz", "اللہ حافظ", "خدا حافظ"],
 }  # fmt: skip
-YES = {tuple(words(w)) for w in ["yes", "haan", "ji", "ji haan", "kar do", "haan kar do", "theek hai", "ہاں", "جی", "جی ہاں", "کر دو", "ہاں کر دو", "ٹھیک ہے"]}
+YES = {
+    tuple(words(w))
+    for w in [
+        "yes",
+        "haan",
+        "ji",
+        "ji haan",
+        "kar do",
+        "haan kar do",
+        "theek hai",
+        "ہاں",
+        "جی",
+        "جی ہاں",
+        "کر دو",
+        "ہاں کر دو",
+        "ٹھیک ہے",
+    ]
+}
 NO = {tuple(words(w)) for w in ["no", "nahi", "mat karo", "rehne do", "نہیں", "مت کرو", "رہنے دو"]}
 _TABLE = [(tuple(words(p)), name) for name, phrases in PHRASES.items() for p in phrases]
 
@@ -32,7 +49,9 @@ def match(text: str) -> str | None:
 
 def answer(text: str) -> bool | None:
     said = tuple(words(text))
-    if said in YES or (len(said) <= 4 and said[:1] and (said[:1] in YES) and not any(said[i:] in NO for i in range(len(said)))):
+    if said in YES or (
+        len(said) <= 4 and said[:1] and (said[:1] in YES) and not any(said[i:] in NO for i in range(len(said)))
+    ):
         return True
     if any((w,) in NO for w in said) or said in NO:
         return False

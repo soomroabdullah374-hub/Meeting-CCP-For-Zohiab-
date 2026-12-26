@@ -3,12 +3,12 @@ import socket
 import time
 
 import redis
-from budgets import store
-from ccp_common import messages
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
-from live import handlers
 
+from budgets import store
+from ccp_common import messages
+from live import handlers
 from live.retention import purge
 
 log = logging.getLogger(__name__)
@@ -57,9 +57,7 @@ class Command(BaseCommand):
     @staticmethod
     def read(r, name, start, block):
         while True:
-            reply = r.xreadgroup(
-                messages.EVENTS_GROUP, name, {messages.EVENTS_STREAM: start}, count=50, block=block
-            )
+            reply = r.xreadgroup(messages.EVENTS_GROUP, name, {messages.EVENTS_STREAM: start}, count=50, block=block)
             entries = reply[0][1] if reply else []
             for entry_id, fields in entries:
                 try:

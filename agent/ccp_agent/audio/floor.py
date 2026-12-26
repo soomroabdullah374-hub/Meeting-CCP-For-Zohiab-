@@ -40,9 +40,7 @@ class StreamMap:
         if last and last.segment is segment and abs(last.stream_end - stream_start) < 1e-6:
             self.places[-1] = Placed(last.stream_start, stream_start + length, segment, last.segment_offset)
         else:
-            self.places.append(
-                Placed(stream_start, stream_start + length, segment, first_frame * FRAME_MS / 1000)
-            )
+            self.places.append(Placed(stream_start, stream_start + length, segment, first_frame * FRAME_MS / 1000))
         if len(self.places) > 2000:
             del self.places[:1000]
 

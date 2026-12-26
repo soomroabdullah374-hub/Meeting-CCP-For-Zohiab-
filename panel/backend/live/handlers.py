@@ -3,18 +3,18 @@
 import logging
 from datetime import UTC, date, datetime
 
-from budgets.models import BudgetDay
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from meetings.models import BoardSnapshot, Meeting, Note, NoteType, Participant, Status, TranscriptLine
-from meetings.serializers import LineSerializer, NoteSerializer, ParticipantSerializer
-from usage.models import EgressLog, UsageRecord
 
 from agents.models import WakeVariant, script_of
 from audit.models import record
+from budgets.models import BudgetDay
 from meetings import services
+from meetings.models import BoardSnapshot, Meeting, Note, NoteType, Participant, Status, TranscriptLine
+from meetings.serializers import LineSerializer, NoteSerializer, ParticipantSerializer
+from usage.models import EgressLog, UsageRecord
 
 from . import bus
 from .models import HandledEvent
@@ -48,6 +48,11 @@ def _when(value, default):
 
 def _status(meeting, data, at):
     state = data.get("state")
+    if state in ("notes_done", "notes_waiting"):
+        if state == "notes_done":
+            meeting.notes_from = ""
+            meeting.save(update_fields=["notes_from"])
+        return _state(meeting)
     if meeting.agent_seen_at is None or at > meeting.agent_seen_at:
         meeting.agent_seen_at = at
     if meeting.agent_status == "removed" and state != "left":
@@ -65,7 +70,8 @@ def _status(meeting, data, at):
         reason = data.get("reason", "")
         if meeting.agent_status != "removed":
             meeting.agent_status = "left"
-        meeting.save(update_fields=fields)
+        meeting.notes_from = str(data.get("notes_from") or "")[:40]
+        meeting.save(update_fields=[*fields, "notes_from"])
         if reason in ("empty", "time_limit"):
             transaction.on_commit(lambda: services.end(meeting, reason))
         return _state(meeting)
@@ -85,6 +91,7 @@ def _state(meeting):
         "status": meeting.status,
         "agent_status": meeting.agent_status,
         "agent_error": meeting.agent_error,
+        "notes_waiting": bool(meeting.notes_from),
         "started_at": meeting.started_at.isoformat() if meeting.started_at else None,
     }
 
@@ -293,3 +300,4 @@ def tick(now=None):
         # The agent ends the meeting on time. This covers meetings that lost their agent.
         if (now - meeting.planned_end).total_seconds() > 300:
             services.end(meeting, "time_limit")
+    services.write_late_notes(now)

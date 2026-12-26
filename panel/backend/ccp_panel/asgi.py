@@ -17,9 +17,7 @@ application = ProtocolTypeRouter(
     {
         "http": django_app,
         "websocket": OriginValidator(
-            AuthMiddlewareStack(
-                URLRouter([path("ws/meetings/<int:meeting_id>", MeetingConsumer.as_asgi())])
-            ),
+            AuthMiddlewareStack(URLRouter([path("ws/meetings/<int:meeting_id>", MeetingConsumer.as_asgi())])),
             [settings.PANEL_URL],
         ),
     }

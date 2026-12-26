@@ -3,8 +3,6 @@ import io
 import wave
 
 import httpx
-from budgets import store
-from ccp_common import budget, expression, voices
 from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
@@ -15,6 +13,8 @@ from rest_framework.response import Response
 
 from accounts.auth import IsAdmin
 from audit.models import record
+from budgets import store
+from ccp_common import budget, expression, voices
 
 from . import demo
 from .models import AgentProfile, AllowedSite, DemoScript, WakeVariant, script_of
@@ -78,7 +78,12 @@ class AuditedViewSet(viewsets.ModelViewSet):
         self._log("updated", serializer.save(), serializer)
 
     def perform_destroy(self, instance):
-        record(self.request.user, f"{self.label}.deleted", f"{self.label}:{instance.pk}", {"name": str(self._name(instance))})
+        record(
+            self.request.user,
+            f"{self.label}.deleted",
+            f"{self.label}:{instance.pk}",
+            {"name": str(self._name(instance))},
+        )
         instance.delete()
 
     def _name(self, obj):
